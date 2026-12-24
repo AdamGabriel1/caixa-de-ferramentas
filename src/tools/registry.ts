@@ -26,6 +26,15 @@ export const TOOLS: Tool[] = [
     Component: lazy(() => import('./imagens')),
   },
   {
+    id: 'pdf',
+    name: 'PDF',
+    description: 'Juntar, dividir, reordenar, girar e excluir páginas',
+    keywords: 'unir mesclar separar extrair remover rotacionar documento',
+    glyph: '¶',
+    shortcuts: [['X', 'Limpar']],
+    Component: lazy(() => import('./pdf')),
+  },
+  {
     id: 'json',
     name: 'JSON',
     description: 'Formatar, minificar e validar, com a posição do erro',

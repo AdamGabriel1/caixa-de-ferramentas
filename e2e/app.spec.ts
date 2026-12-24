@@ -33,9 +33,9 @@ test('não salva nem envia o que é digitado', async ({ page }) => {
 test('mantém o texto ao trocar de ferramenta', async ({ page }) => {
   await page.goto('./#/json');
   await page.getByLabel('JSON de entrada').fill('[1]');
-  await page.keyboard.press('Alt+Shift+Digit4');
+  await page.keyboard.press('Alt+Shift+Digit5');
   await expect(page.getByLabel('Texto de entrada')).toBeVisible();
-  await page.keyboard.press('Alt+Shift+Digit2');
+  await page.keyboard.press('Alt+Shift+Digit3');
   await expect(page.getByLabel('JSON de entrada')).toHaveValue('[1]');
 });
 

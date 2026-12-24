@@ -1,3 +1,4 @@
+import { cpSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
@@ -42,6 +43,15 @@ export default defineConfig({
         ],
       },
     }),
+    {
+      // Fontes, tabelas de caracteres e decodificadores que o pdf.js busca só quando o PDF precisa.
+      name: 'pdfjs-assets',
+      config() {
+        const from = 'node_modules/pdfjs-dist';
+        for (const folder of ['cmaps', 'standard_fonts']) cpSync(`${from}/${folder}`, `public/pdfjs/${folder}`, { recursive: true });
+        for (const file of ['jbig2.wasm', 'openjpeg.wasm', 'qcms_bg.wasm']) cpSync(`${from}/wasm/${file}`, `public/pdfjs/wasm/${file}`);
+      },
+    },
     {
       name: 'csp',
       apply: 'build', // em desenvolvimento, o recarregamento do Vite precisa de scripts inline e WebSocket
