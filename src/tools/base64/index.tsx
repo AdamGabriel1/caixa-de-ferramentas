@@ -1,8 +1,8 @@
 import { useDeferredValue, useMemo, useRef, useState } from 'react';
-import { base64ToBytes, bytesToBase64, bytesToText, textToBytes } from '../lib/base64';
-import { locate } from '../lib/json';
-import { Output } from '../Output';
-import { useShortcuts } from '../useShortcuts';
+import { base64ToBytes, bytesToBase64, bytesToText, textToBytes } from './base64';
+import { locate } from '../json/json';
+import { Output } from '../../components/Output';
+import { useShortcuts } from '../../lib/useShortcuts';
 
 const FILE_LIMIT_MB = 10;
 
@@ -22,7 +22,7 @@ function download(bytes: Uint8Array<ArrayBuffer>, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function Base64Tool() {
+export default function Base64Tool() {
   const [decoding, setDecoding] = useState(false);
   const [text, setText] = useState('');
   const [urlSafe, setUrlSafe] = useState(false);

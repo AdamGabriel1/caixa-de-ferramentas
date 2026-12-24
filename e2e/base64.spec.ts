@@ -2,8 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Base64' }).click();
+  await page.goto('./#/base64');
 });
 
 test('codifica e decodifica texto UTF-8', async ({ page }) => {

@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-test.beforeEach(({ page }) => page.goto('./').then(() => undefined));
+test.beforeEach(async ({ page }) => {
+  await page.goto('./#/json');
+});
 
 test('formata, minifica e copia', async ({ page }) => {
   await page.getByLabel('JSON de entrada').fill('{"id":12345678901234567890}');

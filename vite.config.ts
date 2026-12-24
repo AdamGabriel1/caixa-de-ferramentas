@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
+import { base } from './base.ts';
 
 // connect-src 'none' faz o próprio navegador bloquear qualquer envio de dados pela página.
 const csp = [
@@ -9,7 +10,7 @@ const csp = [
   "worker-src 'self'",
   "style-src 'self'",
   "font-src 'self'",
-  "img-src 'self'",
+  "img-src 'self' blob:",
   "manifest-src 'self'",
   "connect-src 'none'",
   "base-uri 'none'",
@@ -17,8 +18,7 @@ const csp = [
 ].join('; ');
 
 export default defineConfig({
-  // Caminhos relativos: funciona em usuario.github.io/<qualquer-repositorio>/
-  base: './',
+  base,
   plugins: [
     react(),
     VitePWA({

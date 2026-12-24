@@ -1,28 +1,12 @@
-import { Activity, useRef, useState, useSyncExternalStore } from 'react';
+import { Activity, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { HashRouter, Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { useRegisterSW } from 'virtual:pwa-register/react';
-import { Base64Tool } from './tools/Base64Tool';
-import { JsonTool } from './tools/JsonTool';
-import { RegexTool } from './tools/RegexTool';
-import { useShortcuts } from './useShortcuts';
+import { ErrorBoundary } from './components/feedback';
+import { Home } from './Home';
+import { useShortcuts } from './lib/useShortcuts';
+import { TOOLS } from './tools/registry';
 
-const TOOLS = [
-  { id: 'json', name: 'JSON', glyph: '{ }', Component: JsonTool },
-  { id: 'regex', name: 'Regex', glyph: '.*', Component: RegexTool },
-  { id: 'base64', name: 'Base64', glyph: '==', Component: Base64Tool },
-] as const;
-
-const SHORTCUTS = [
-  ['1', 'Abrir JSON'],
-  ['2', 'Abrir Regex'],
-  ['3', 'Abrir Base64'],
-  ['F', 'JSON: formatar'],
-  ['M', 'JSON: minificar'],
-  ['S', 'Base64: trocar entre codificar e decodificar'],
-  ['C', 'Copiar o resultado'],
-  ['X', 'Limpar a ferramenta aberta'],
-  ['D', 'Alternar tema claro e escuro'],
-  ['H', 'Abrir esta lista'],
-] as const;
+const SITE = 'Caixa de Ferramentas';
 
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 function subscribeToSystemTheme(onChange: () => void) {
@@ -31,31 +15,86 @@ function subscribeToSystemTheme(onChange: () => void) {
 }
 
 export function App() {
-  const [active, setActive] = useState<string>(TOOLS[0].id);
+  return <HashRouter><Shell /></HashRouter>;
+}
+
+function Shell() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const id = pathname.replace(/^\/|\/$/g, '');
+  const tool = TOOLS.find((candidate) => candidate.id === id);
+
+  // As ferramentas já abertas continuam montadas, para não perder o trabalho ao navegar.
+  const [opened, setOpened] = useState<string[]>([]);
+  if (tool && !opened.includes(tool.id)) setOpened([...opened, tool.id]);
+
   const systemDark = useSyncExternalStore(subscribeToSystemTheme, () => darkQuery.matches);
   // A escolha vale até recarregar: o app não grava nada no navegador.
   const [chosenDark, setChosenDark] = useState<boolean | null>(null);
   const dark = chosenDark ?? systemDark;
   const { needRefresh: [needRefresh, setNeedRefresh], updateServiceWorker } = useRegisterSW();
   const help = useRef<HTMLDialogElement>(null);
+  const main = useRef<HTMLElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const focusSearch = useRef(false);
+  const lastPath = useRef(pathname);
+
+  useEffect(() => {
+    document.title = tool ? `${tool.name} | ${SITE}` : SITE;
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    // Leva leitores de tela e teclado ao conteúdo novo.
+    (focusSearch.current ? searchInput : main).current?.focus();
+    focusSearch.current = false;
+    window.scrollTo(0, 0);
+  }, [pathname, tool]);
+
+  useEffect(() => {
+    // Soltar um arquivo fora da área abriria o arquivo no lugar do app.
+    const ignoreFiles = (event: DragEvent) => {
+      if (event.dataTransfer?.types.includes('Files')) event.preventDefault();
+    };
+    window.addEventListener('dragover', ignoreFiles);
+    window.addEventListener('drop', ignoreFiles);
+    return () => {
+      window.removeEventListener('dragover', ignoreFiles);
+      window.removeEventListener('drop', ignoreFiles);
+    };
+  }, []);
 
   function toggleTheme() {
     document.documentElement.dataset.theme = dark ? 'light' : 'dark';
     setChosenDark(!dark);
   }
+  function openSearch() {
+    if (id === '') return searchInput.current?.focus();
+    focusSearch.current = true;
+    void navigate('/');
+  }
   const openHelp = () => help.current?.showModal();
 
   useShortcuts({
-    ...Object.fromEntries(TOOLS.map((tool, i) => [`Digit${i + 1}`, () => setActive(tool.id)])),
+    ...Object.fromEntries(TOOLS.slice(0, 9).map((item, i) => [`Digit${i + 1}`, () => void navigate(`/${item.id}`)])),
+    KeyP: openSearch,
     KeyD: toggleTheme,
     KeyH: openHelp,
   });
+
+  const shortcutGroups: [string, [string, string][]][] = [
+    ['Em qualquer lugar', [
+      ...TOOLS.slice(0, 9).map((item, i): [string, string] => [String(i + 1), `Abrir ${item.name}`]),
+      ['P', 'Procurar ferramenta'],
+      ['D', 'Alternar tema claro e escuro'],
+      ['H', 'Abrir esta lista'],
+    ]],
+    ...(tool?.shortcuts.length ? [[tool.name, tool.shortcuts] as [string, [string, string][]]] : []),
+  ];
 
   return (
     <>
       <header className="board">
         <div className="board-top">
-          <h1>Caixa de Ferramentas</h1>
+          <h1><Link to="/">{SITE}</Link></h1>
           <div className="actions">
             <button type="button" onClick={openHelp} aria-keyshortcuts="Alt+Shift+H">Atalhos</button>
             <button type="button" onClick={toggleTheme} aria-keyshortcuts="Alt+Shift+D">
@@ -64,53 +103,59 @@ export function App() {
           </div>
         </div>
         <nav aria-label="Ferramentas">
-          {TOOLS.map((tool, i) => (
-            <button
-              key={tool.id}
-              type="button"
-              className="plate"
-              aria-current={active === tool.id ? 'page' : undefined}
-              aria-keyshortcuts={`Alt+Shift+${i + 1}`}
-              onClick={() => setActive(tool.id)}
-            >
-              <span className="glyph" aria-hidden="true">{tool.glyph}</span>
-              {tool.name}
-            </button>
+          {TOOLS.map((item) => (
+            <NavLink key={item.id} to={`/${item.id}`} className="plate">
+              <span className="glyph" aria-hidden="true">{item.glyph}</span>
+              {item.name}
+            </NavLink>
           ))}
         </nav>
       </header>
 
       {needRefresh && (
         <div className="update" role="status">
-          <p>Há uma versão nova. Atualizar recarrega a página e apaga o que está digitado.</p>
+          <p>Há uma versão nova. Atualizar recarrega a página e apaga o trabalho aberto.</p>
           <button type="button" onClick={() => void updateServiceWorker(true)}>Atualizar</button>
           <button type="button" onClick={() => setNeedRefresh(false)}>Agora não</button>
         </div>
       )}
 
-      <main>
-        {TOOLS.map(({ id, Component }) => (
-          // Activity mantém o texto digitado ao trocar de ferramenta e desliga atalhos e workers da que está oculta.
-          <Activity key={id} mode={active === id ? 'visible' : 'hidden'}>
-            <Component />
+      <main ref={main} tabIndex={-1}>
+        {id === '' && <Home searchInput={searchInput} />}
+        {id !== '' && !tool && (
+          <div className="tool">
+            <h2>Página não encontrada</h2>
+            <p>Este endereço não existe. <Link to="/">Ver todas as ferramentas</Link></p>
+          </div>
+        )}
+        {TOOLS.filter((item) => opened.includes(item.id)).map(({ id: itemId, Component }) => (
+          <Activity key={itemId} mode={itemId === id ? 'visible' : 'hidden'}>
+            <ErrorBoundary>
+              <Suspense fallback={<p role="status">Abrindo…</p>}><Component /></Suspense>
+            </ErrorBoundary>
           </Activity>
         ))}
       </main>
 
       <footer>
-        <p>Tudo roda neste navegador. O que você digita não é salvo nem enviado, e some ao recarregar a página.</p>
+        <p>Tudo roda neste aparelho. Seus arquivos e textos não são enviados nem salvos, e somem ao recarregar a página.</p>
       </footer>
 
       <dialog ref={help} aria-labelledby="titulo-atalhos">
         <h2 id="titulo-atalhos">Atalhos de teclado</h2>
-        <dl>
-          {SHORTCUTS.map(([key, description]) => (
-            <div key={key}>
-              <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>{key}</kbd></dt>
-              <dd>{description}</dd>
-            </div>
-          ))}
-        </dl>
+        {shortcutGroups.map(([title, items]) => (
+          <section key={title}>
+            <h3>{title}</h3>
+            <dl>
+              {items.map(([key, description]) => (
+                <div key={key}>
+                  <dt><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>{key}</kbd></dt>
+                  <dd>{description}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
         <form method="dialog"><button>Fechar</button></form>
       </dialog>
     </>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useShortcuts } from './useShortcuts';
+import { useShortcuts } from '../lib/useShortcuts';
 
 /** Acima disso o navegador trava ao desenhar o texto. A cópia sempre leva tudo. */
 export const DISPLAY_LIMIT = 200_000;

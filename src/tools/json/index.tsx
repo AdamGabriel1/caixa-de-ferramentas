@@ -1,12 +1,12 @@
 import { useDeferredValue, useMemo, useRef, useState } from 'react';
-import { locate, processJson } from '../lib/json';
-import { Output } from '../Output';
-import { useShortcuts } from '../useShortcuts';
+import { locate, processJson } from './json';
+import { Output } from '../../components/Output';
+import { useShortcuts } from '../../lib/useShortcuts';
 
 const INDENTS = { '2 espaços': '  ', '4 espaços': '    ', Tab: '\t' };
 type Indent = keyof typeof INDENTS;
 
-export function JsonTool() {
+export default function JsonTool() {
   const [text, setText] = useState('');
   const [minify, setMinify] = useState(false);
   const [indent, setIndent] = useState<Indent>('2 espaços');

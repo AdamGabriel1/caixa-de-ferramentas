@@ -1,8 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Regex' }).click();
+  await page.goto('./#/regex');
 });
 
 test('destaca correspondências e lista grupos', async ({ page }) => {
@@ -21,12 +20,16 @@ test('interrompe regex lenta sem travar a página e volta a funcionar', async ({
   await page.getByLabel('Texto de teste').fill(`${'a'.repeat(40)}!`);
   await page.getByLabel('Expressão regular').fill('^(a+)+$');
   await page.waitForTimeout(500); // regex já em execução
-  const start = Date.now();
-  await page.keyboard.press('Alt+Shift+Digit1');
-  await expect(page.getByLabel('JSON de entrada')).toBeVisible();
-  expect(Date.now() - start).toBeLessThan(400);
-
-  await page.keyboard.press('Alt+Shift+Digit2');
+  const longestFrame = await page.evaluate(async () => {
+    let longest = 0;
+    for (let i = 0, last = performance.now(); i < 15; i++) {
+      await new Promise(requestAnimationFrame);
+      longest = Math.max(longest, performance.now() - last);
+      last = performance.now();
+    }
+    return longest;
+  });
+  expect(longestFrame).toBeLessThan(200);
   await expect(page.getByText('Interrompida após 1 segundo.')).toBeVisible();
   await page.getByLabel('Expressão regular').fill('a+');
   await expect(page.getByText('1 correspondência.')).toBeVisible();

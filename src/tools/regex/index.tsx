@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { groupNames, MAX_MATCHES, type Range, type RegexJob, type RegexResult } from '../lib/regex';
-import { runInWorker } from '../lib/regexRunner';
-import { CopyButton, DISPLAY_LIMIT } from '../Output';
-import { useShortcuts } from '../useShortcuts';
+import { groupNames, MAX_MATCHES, type Range, type RegexJob, type RegexResult } from './regex';
+import { runJob } from '../../lib/worker';
+import { CopyButton, DISPLAY_LIMIT } from '../../components/Output';
+import { useShortcuts } from '../../lib/useShortcuts';
 
 const FLAGS = [
   ['g', 'todas as ocorrências'],
@@ -13,10 +13,15 @@ const FLAGS = [
   ['v', 'Unicode com conjuntos'],
   ['y', 'só na posição inicial'],
 ] as const;
+const TIME_LIMIT = {
+  ms: 1000,
+  message: 'Interrompida após 1 segundo. Repetições aninhadas, como (a+)+, costumam causar isso.',
+};
+const createWorker = () => new Worker(new URL('./regex.worker.ts', import.meta.url), { type: 'module' });
 const DETAILS_LIMIT = 100;
 const VALUE_LIMIT = 200;
 
-export function RegexTool() {
+export default function RegexTool() {
   const [pattern, setPattern] = useState('');
   const [flags, setFlags] = useState('g');
   const [text, setText] = useState('');
@@ -29,14 +34,19 @@ export function RegexTool() {
       setDone(null);
       return;
     }
-    let cancel: (() => void) | undefined;
+    const canceled = new AbortController();
     const job = { pattern, flags, text };
     const delay = setTimeout(() => {
-      cancel = runInWorker(job, (result) => setDone({ job, result }));
+      runJob<RegexResult>(createWorker, job, { signal: canceled.signal, timeLimit: TIME_LIMIT }).then(
+        (result) => setDone({ job, result }),
+        (error: Error) => {
+          if (!canceled.signal.aborted) setDone({ job, result: { ok: false, message: error.message } });
+        },
+      );
     }, 200);
     return () => {
       clearTimeout(delay);
-      cancel?.();
+      canceled.abort();
     };
   }, [pattern, flags, text]);
 
