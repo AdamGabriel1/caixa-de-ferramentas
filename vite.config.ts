@@ -25,7 +25,11 @@ export default defineConfig({
     VitePWA({
       // 'prompt' e não 'autoUpdate': recarregar sozinho apagaria o que está digitado.
       registerType: 'prompt',
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,wasm,pfb,ttf}'],
+        // Tabelas de PDFs asiáticos sem fonte embutida: 1,7 MB que quase ninguém usa. Ficam salvas após o primeiro uso.
+        runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.includes('/pdfjs/cmaps/'), handler: 'CacheFirst', options: { cacheName: 'pdfjs-cmaps' } }],
+      },
       manifest: {
         name: 'Caixa de Ferramentas',
         short_name: 'Ferramentas',
@@ -61,6 +65,6 @@ export default defineConfig({
     },
   ],
   // Fontes embutidas como data: seriam bloqueadas pela CSP.
-  build: { assetsInlineLimit: 0 },
+  build: { assetsInlineLimit: 0, chunkSizeWarningLimit: 1000 },
   test: { include: ['src/**/*.test.ts'] },
 });
