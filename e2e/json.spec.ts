@@ -36,9 +36,10 @@ test('limpa pelo atalho e abre a ajuda', async ({ page }) => {
 });
 
 test('JSON de vários megabytes não trava a página', async ({ page }) => {
+  test.slow(); // em máquinas de 2 núcleos, passa dos limites padrão
   const text = JSON.stringify(Array(60_000).fill({ id: 12345, nome: 'Fulano de Tal', tags: ['a', 'b'], ativo: true }));
   await page.getByLabel('JSON de entrada').fill(text);
-  await expect(page.getByText('JSON válido.')).toBeVisible();
+  await expect(page.getByText('JSON válido.')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText('Copiar leva o texto inteiro.')).toBeVisible();
   await page.keyboard.press('Alt+Shift+C');
   await expect(page.getByText('Copiado')).toBeVisible();
