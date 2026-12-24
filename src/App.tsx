@@ -1,4 +1,5 @@
 import { Activity, useRef, useState, useSyncExternalStore } from 'react';
+import { Base64Tool } from './tools/Base64Tool';
 import { JsonTool } from './tools/JsonTool';
 import { RegexTool } from './tools/RegexTool';
 import { useShortcuts } from './useShortcuts';
@@ -6,13 +7,16 @@ import { useShortcuts } from './useShortcuts';
 const TOOLS = [
   { id: 'json', name: 'JSON', glyph: '{ }', Component: JsonTool },
   { id: 'regex', name: 'Regex', glyph: '.*', Component: RegexTool },
+  { id: 'base64', name: 'Base64', glyph: '==', Component: Base64Tool },
 ] as const;
 
 const SHORTCUTS = [
   ['1', 'Abrir JSON'],
   ['2', 'Abrir Regex'],
+  ['3', 'Abrir Base64'],
   ['F', 'JSON: formatar'],
   ['M', 'JSON: minificar'],
+  ['S', 'Base64: trocar entre codificar e decodificar'],
   ['C', 'Copiar o resultado'],
   ['X', 'Limpar a ferramenta aberta'],
   ['D', 'Alternar tema claro e escuro'],

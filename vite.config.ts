@@ -28,5 +28,7 @@ export default defineConfig({
       ],
     },
   ],
+  // Fontes embutidas como data: seriam bloqueadas pela CSP.
+  build: { assetsInlineLimit: 0 },
   test: { include: ['src/**/*.test.ts'] },
 });

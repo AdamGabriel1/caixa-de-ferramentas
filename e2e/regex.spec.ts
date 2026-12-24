@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
-  await page.keyboard.press('Alt+Shift+Digit2');
+  await page.getByRole('button', { name: 'Regex' }).click();
 });
 
 test('destaca correspondências e lista grupos', async ({ page }) => {

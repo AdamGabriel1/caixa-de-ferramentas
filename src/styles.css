@@ -164,3 +164,6 @@ tbody th { padding-left: 1.5rem; }
 .match-row > * { border-top: 1px solid var(--line); }
 .match-row th { padding-left: 0.75rem; font-weight: 600; }
 .value { white-space: pre-wrap; overflow-wrap: anywhere; }
+.file { display: inline-flex; align-items: center; position: relative; }
+.name { min-height: 2.5rem; min-width: 0; padding: 0.25rem 0.75rem; border: 1px solid var(--line); border-radius: 4px; background: var(--sheet); }
+[hidden] { display: none !important; }
