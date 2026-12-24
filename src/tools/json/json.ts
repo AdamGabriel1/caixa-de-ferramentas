@@ -5,8 +5,10 @@ export interface LossyNumber {
   offset: number;
 }
 export type JsonResult =
-  | { ok: true; output: string; lossy: LossyNumber[] }
+  | { ok: true; output: string; lossyCount: number; /** Os primeiros, até LOSSY_SHOWN. */ lossy: LossyNumber[] }
   | { ok: false; message: string; offset: number };
+
+export const LOSSY_SHOWN = 5;
 
 class JsonError extends Error {
   constructor(message: string, readonly offset: number) {
@@ -98,6 +100,7 @@ export function processJson(text: string, indent: string | null): JsonResult {
 function scan(text: string, indent: string | null): JsonResult {
   const out: string[] = [];
   const lossy: LossyNumber[] = [];
+  let lossyCount = 0;
   const stack: { close: '}' | ']'; offset: number }[] = [];
   const space = /[ \t\n\r]*/y;
   const number = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
@@ -116,7 +119,7 @@ function scan(text: string, indent: string | null): JsonResult {
     i = space.lastIndex;
 
     if (i >= text.length) {
-      if (state === 'done') return { ok: true, output: out.join(''), lossy };
+      if (state === 'done') return { ok: true, output: out.join(''), lossyCount, lossy };
       const open = stack.at(-1);
       throw new JsonError(
         open
@@ -198,7 +201,9 @@ function scan(text: string, indent: string | null): JsonResult {
             throw new JsonError('Números não podem começar com zero à esquerda', i);
           }
           if (/[.eE]/.test(text[end] ?? '')) throw new JsonError('Número incompleto: faltam dígitos', end);
-          if (losesPrecision(literal)) lossy.push({ literal, readAs: String(Number(literal)), offset: i });
+          if (losesPrecision(literal) && ++lossyCount <= LOSSY_SHOWN) {
+            lossy.push({ literal, readAs: String(Number(literal)), offset: i });
+          }
         } else {
           const word = /^[\p{L}\p{N}_$]+/u.exec(text.slice(i, i + 40))?.[0];
           if (!word) break;
@@ -216,19 +221,4 @@ function scan(text: string, indent: string | null): JsonResult {
     }
     throw new JsonError(`Encontrado ${show(text, i)}, mas era esperado ${EXPECTED[state]}`, i);
   }
-}
-
-/** Linha e coluna a partir de 1. A coluna conta caracteres, e um emoji simples vale um. */
-export function locate(text: string, offset: number) {
-  const before = text.slice(0, offset).split(/\r\n|\r|\n/);
-  const lineStart = before.at(-1)!;
-  const after = /^[^\r\n]*/.exec(text.slice(offset))![0];
-  const char = after ? String.fromCodePoint(after.codePointAt(0)!) : '';
-  return {
-    line: before.length,
-    column: [...lineStart].length + 1,
-    before: [...lineStart.slice(-80)].slice(-40).join(''),
-    char,
-    after: [...after.slice(char.length, char.length + 80)].slice(0, 40).join(''),
-  };
 }

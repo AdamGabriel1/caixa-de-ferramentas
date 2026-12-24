@@ -4,11 +4,11 @@ import { useShortcuts } from '../lib/useShortcuts';
 /** Acima disso o navegador trava ao desenhar o texto. A cópia sempre leva tudo. */
 export const DISPLAY_LIMIT = 200_000;
 
-export function CopyButton({ text, label = 'Copiar' }: { text: string; label?: string }) {
+export function CopyButton({ text, pending, label = 'Copiar' }: { text: string; pending: boolean; label?: string }) {
   const [feedback, setFeedback] = useState({ text: '', message: '' });
 
   async function copy() {
-    if (!text) return;
+    if (!text || pending) return; // nunca copia um resultado desatualizado
     try {
       await navigator.clipboard.writeText(text);
       setFeedback({ text, message: 'Copiado' });
@@ -21,22 +21,23 @@ export function CopyButton({ text, label = 'Copiar' }: { text: string; label?: s
   return (
     <>
       <span role="status" className="feedback">{feedback.text === text && feedback.message}</span>
-      <button type="button" onClick={copy} disabled={!text} aria-keyshortcuts="Alt+Shift+C">{label}</button>
+      <button type="button" onClick={copy} disabled={!text || pending} aria-keyshortcuts="Alt+Shift+C">{label}</button>
     </>
   );
 }
 
-export function Output({ label, text, placeholder }: { label: string; text: string; placeholder: string }) {
+export function Output({ label, text, pending, placeholder }: { label: string; text: string; pending: boolean; placeholder: string }) {
   return (
     <section className="pane">
       <div className="pane-head">
         <label htmlFor={`saida-${label}`}>{label}</label>
-        <CopyButton text={text} />
+        <CopyButton text={text} pending={pending} />
       </div>
       <textarea
         id={`saida-${label}`}
         className="code"
         readOnly
+        aria-busy={pending}
         value={text.slice(0, DISPLAY_LIMIT)}
         placeholder={placeholder}
         spellCheck={false}

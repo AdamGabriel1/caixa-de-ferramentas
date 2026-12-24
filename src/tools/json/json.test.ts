@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { locate, losesPrecision, processJson } from './json';
+import { locate } from '../../lib/locate';
+import { losesPrecision, processJson } from './json';
 
 const format = (text: string, indent: string | null = '  ') => {
   const result = processJson(text, indent);
@@ -74,6 +75,10 @@ describe('perda de precisão', () => {
     'não avisa: %s',
     (n) => expect(losesPrecision(n)).toBe(false),
   );
+  it('conta todos, mas detalha só os primeiros', () => {
+    const result = processJson(`[${Array(20).fill('1e999')}]`, null);
+    expect(result.ok && [result.lossyCount, result.lossy.length]).toEqual([20, 5]);
+  });
   it('informa valor lido e posição', () => {
     expect(processJson('[1, 9007199254740993]', null)).toMatchObject({
       lossy: [{ literal: '9007199254740993', readAs: '9007199254740992', offset: 4 }],

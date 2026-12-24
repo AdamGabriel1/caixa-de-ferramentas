@@ -1,10 +1,13 @@
-import { useDeferredValue, useMemo, useRef, useState } from 'react';
-import { locate, processJson } from './json';
+import { useMemo, useRef, useState } from 'react';
 import { Output } from '../../components/Output';
+import { useJob } from '../../lib/useJob';
 import { useShortcuts } from '../../lib/useShortcuts';
+import type { JsonJob, JsonOutcome } from './json.worker';
 
 const INDENTS = { '2 espaços': '  ', '4 espaços': '    ', Tab: '\t' };
 type Indent = keyof typeof INDENTS;
+const MAX_LENGTH = 10_000_000;
+const createWorker = () => new Worker(new URL('./json.worker.ts', import.meta.url), { type: 'module' });
 
 export default function JsonTool() {
   const [text, setText] = useState('');
@@ -12,20 +15,23 @@ export default function JsonTool() {
   const [indent, setIndent] = useState<Indent>('2 espaços');
   const input = useRef<HTMLTextAreaElement>(null);
 
-  const source = useDeferredValue(text);
-  const result = useMemo(
-    () => (source.trim() ? processJson(source, minify ? null : INDENTS[indent]) : null),
-    [source, minify, indent],
+  const tooLong = text.length > MAX_LENGTH;
+  const job = useMemo(
+    (): JsonJob | null => (tooLong || !text.trim() ? null : { text, indent: minify ? null : INDENTS[indent] }),
+    [text, tooLong, minify, indent],
   );
-  const error = result && !result.ok ? { ...result, ...locate(source, result.offset) } : null;
+  const { done, pending } = useJob<JsonJob, JsonOutcome>(createWorker, job);
+  const result = done?.output;
+  const error = result && !result.ok ? result : null;
   const lossy = result?.ok ? result.lossy : [];
+  const lossyCount = result?.ok ? result.lossyCount : 0;
 
   function clear() {
     setText('');
     input.current?.focus();
   }
   function goToError() {
-    if (!error || !input.current) return;
+    if (!error || pending || !input.current) return;
     input.current.focus();
     input.current.setSelectionRange(error.offset, error.offset + error.char.length);
   }
@@ -68,10 +74,12 @@ export default function JsonTool() {
             aria-describedby="json-status"
           />
         </section>
-        <Output label={minify ? 'JSON minificado' : 'JSON formatado'} text={result?.ok ? result.output : ''} placeholder="O resultado aparece aqui." />
+        <Output label={minify ? 'JSON minificado' : 'JSON formatado'} text={result?.ok ? result.output : ''} pending={pending} placeholder="O resultado aparece aqui." />
       </div>
 
       <div id="json-status" role="status">
+        {tooLong && <p className="message error">O texto passa do limite de {MAX_LENGTH.toLocaleString('pt-BR')} caracteres.</p>}
+        {done?.error && <p className="message error">{done.error}</p>}
         {error && (
           <div className="message error">
             <p><strong>Linha {error.line}, coluna {error.column}.</strong> {error.message}.</p>
@@ -84,17 +92,17 @@ export default function JsonTool() {
       {lossy.length > 0 && (
         <div className="message warning">
           <p>
-            <strong>{lossy.length === 1 ? 'Um número pode' : `${lossy.length.toLocaleString('pt-BR')} números podem`} perder precisão.</strong>{' '}
+            <strong>{lossyCount === 1 ? 'Um número pode' : `${lossyCount.toLocaleString('pt-BR')} números podem`} perder precisão.</strong>{' '}
             O resultado acima mantém os dígitos originais, mas JavaScript e outras linguagens que usam ponto flutuante de 64 bits leem outro valor. Se for um identificador, use texto entre aspas.
           </p>
           <ul>
-            {lossy.slice(0, 5).map((n) => (
+            {lossy.map((n) => (
               <li key={n.offset}>
-                Linha {locate(source, n.offset).line}: <span className="code">{n.literal.slice(0, 60)}</span> é lido como <span className="code">{n.readAs}</span>
+                Linha {n.line}: <span className="code">{n.literal.slice(0, 60)}</span> é lido como <span className="code">{n.readAs}</span>
               </li>
             ))}
           </ul>
-          {lossy.length > 5 && <p>Mostrando os 5 primeiros.</p>}
+          {lossyCount > lossy.length && <p>Mostrando os {lossy.length} primeiros.</p>}
         </div>
       )}
     </div>

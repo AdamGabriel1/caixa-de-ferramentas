@@ -34,3 +34,13 @@ test('limpa pelo atalho e abre a ajuda', async ({ page }) => {
   await page.keyboard.press('Alt+Shift+H');
   await expect(page.getByRole('dialog', { name: 'Atalhos de teclado' })).toBeVisible();
 });
+
+test('JSON de vários megabytes não trava a página', async ({ page }) => {
+  const text = JSON.stringify(Array(60_000).fill({ id: 12345, nome: 'Fulano de Tal', tags: ['a', 'b'], ativo: true }));
+  await page.getByLabel('JSON de entrada').fill(text);
+  await expect(page.getByText('JSON válido.')).toBeVisible();
+  await expect(page.getByText('Copiar leva o texto inteiro.')).toBeVisible();
+  await page.keyboard.press('Alt+Shift+C');
+  await expect(page.getByText('Copiado')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(JSON.stringify(JSON.parse(text), null, 2));
+});

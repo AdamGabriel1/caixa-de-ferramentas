@@ -1,6 +1,6 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import { groupNames, MAX_MATCHES, type Range, type RegexJob, type RegexResult } from './regex';
-import { runJob } from '../../lib/worker';
+import { useJob } from '../../lib/useJob';
 import { CopyButton, DISPLAY_LIMIT } from '../../components/Output';
 import { useShortcuts } from '../../lib/useShortcuts';
 
@@ -18,6 +18,7 @@ const TIME_LIMIT = {
   message: 'Interrompida após 1 segundo. Repetições aninhadas, como (a+)+, costumam causar isso.',
 };
 const createWorker = () => new Worker(new URL('./regex.worker.ts', import.meta.url), { type: 'module' });
+const NO_MATCHES: Range[][] = [];
 const DETAILS_LIMIT = 100;
 const VALUE_LIMIT = 200;
 
@@ -25,30 +26,10 @@ export default function RegexTool() {
   const [pattern, setPattern] = useState('');
   const [flags, setFlags] = useState('g');
   const [text, setText] = useState('');
-  // Guarda o pedido junto do resultado: as posições só valem para o texto que foi executado.
-  const [done, setDone] = useState<{ job: RegexJob; result: RegexResult } | null>(null);
   const patternInput = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!pattern) {
-      setDone(null);
-      return;
-    }
-    const canceled = new AbortController();
-    const job = { pattern, flags, text };
-    const delay = setTimeout(() => {
-      runJob<RegexResult>(createWorker, job, { signal: canceled.signal, timeLimit: TIME_LIMIT }).then(
-        (result) => setDone({ job, result }),
-        (error: Error) => {
-          if (!canceled.signal.aborted) setDone({ job, result: { ok: false, message: error.message } });
-        },
-      );
-    }, 200);
-    return () => {
-      clearTimeout(delay);
-      canceled.abort();
-    };
-  }, [pattern, flags, text]);
+  const job = useMemo((): RegexJob | null => (pattern ? { pattern, flags, text } : null), [pattern, flags, text]);
+  const { done, pending } = useJob<RegexJob, RegexResult>(createWorker, job, TIME_LIMIT);
 
   function toggleFlag(flag: string) {
     // u e v não podem ser usadas juntas.
@@ -62,9 +43,10 @@ export default function RegexTool() {
   }
   useShortcuts({ KeyX: clear });
 
-  const result = done?.result;
-  const matches = result?.ok ? result.matches : [];
-  const source = done?.job.text ?? '';
+  // As posições só valem para o texto que foi executado, que pode não ser mais o digitado.
+  const result: RegexResult | undefined = done?.error ? { ok: false, message: done.error } : done?.output;
+  const matches = result?.ok ? result.matches : NO_MATCHES;
+  const source = done?.input.text ?? '';
   const values = useMemo(() => matches.map((m) => source.slice(...m[0]!)).join('\n'), [matches, source]);
 
   return (
@@ -126,7 +108,7 @@ export default function RegexTool() {
         <section className="pane">
           <div className="pane-head">
             <h3 id="regex-destaque">Destaque</h3>
-            <CopyButton text={values} label="Copiar correspondências" />
+            <CopyButton text={values} pending={pending} label="Copiar correspondências" />
           </div>
           <pre className="code" tabIndex={0} role="region" aria-labelledby="regex-destaque">
             {done ? highlight(source, matches) : <span className="note">As correspondências aparecem marcadas aqui.</span>}
@@ -137,7 +119,7 @@ export default function RegexTool() {
         </section>
       </div>
 
-      {matches.length > 0 && <Groups matches={matches} source={source} names={groupNames(done!.job.pattern)} />}
+      {matches.length > 0 && <Groups matches={matches} source={source} names={groupNames(done!.input.pattern)} />}
     </div>
   );
 }

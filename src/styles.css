@@ -36,7 +36,7 @@ h1 { font-size: 1.5rem; font-weight: 600; line-height: 1.2; }
 h2 { font-size: 1.375rem; font-weight: 600; line-height: 1.2; }
 
 button, input, select, textarea { font: inherit; color: inherit; }
-button, select, .file {
+button, select {
   min-height: 2.5rem;
   padding: 0.25rem 0.875rem;
   border: 1px solid var(--line);
@@ -44,10 +44,10 @@ button, select, .file {
   background: var(--sheet);
   cursor: pointer;
 }
-button:hover:not(:disabled), .file:hover { border-color: var(--ink); }
+button:hover:not(:disabled) { border-color: var(--ink); }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
-:focus-visible, .file:focus-within, .choice label:focus-within { outline: 3px solid var(--yellow); outline-offset: 2px; }
-main :focus-visible, main .file:focus-within, main .choice label:focus-within, dialog :focus-visible { outline-color: light-dark(#0f6f73, #f4bd1b); }
+:focus-visible, .choice label:focus-within { outline: 3px solid var(--yellow); outline-offset: 2px; }
+main :focus-visible, main .choice label:focus-within, dialog :focus-visible { outline-color: light-dark(#0f6f73, #f4bd1b); }
 
 /* Painel perfurado: as ferramentas ficam penduradas aqui */
 .board {
@@ -130,7 +130,7 @@ textarea[aria-invalid='true'] { border: 2px solid var(--error); }
 .choice label:first-of-type { border-radius: 4px 0 0 4px; }
 .choice label:last-of-type { border-radius: 0 4px 4px 0; }
 .choice label:has(:checked) { background: var(--ink); border-color: var(--ink); color: var(--bench); font-weight: 600; }
-.sr-only, .choice input, .file input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sr-only, .choice input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .inline { display: inline-flex; gap: 0.5rem; align-items: center; }
 input[type='checkbox'] { width: 1.125rem; height: 1.125rem; accent-color: light-dark(#0f6f73, #f4bd1b); }
 
@@ -168,7 +168,6 @@ tbody th { padding-left: 1.5rem; }
 .match-row > * { border-top: 1px solid var(--line); }
 .match-row th { padding-left: 0.75rem; font-weight: 600; }
 .value { white-space: pre-wrap; overflow-wrap: anywhere; }
-.file { display: inline-flex; align-items: center; position: relative; }
 .name { min-height: 2.5rem; min-width: 0; padding: 0.25rem 0.75rem; border: 1px solid var(--line); border-radius: 4px; background: var(--sheet); }
 [hidden] { display: none !important; }
 .update { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; padding: 0.75rem clamp(1rem, 4vw, 3rem); background: var(--sheet); border-bottom: 1px solid var(--line); }
@@ -223,4 +222,6 @@ span.preview { background: var(--sheet); border: 1px solid var(--line); }
 @media (max-width: 40rem) {
   .board .plate { padding-inline: 0.125rem; min-width: 3.5rem; font-size: 0.875rem; }
   .plate .glyph { font-size: 1.5rem; }
+  .sticky button { padding-inline: 0.5rem; }
+  .sticky input[type='number'] { width: 3.5rem; padding-inline: 0.5rem; }
 }
