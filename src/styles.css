@@ -167,3 +167,9 @@ tbody th { padding-left: 1.5rem; }
 .file { display: inline-flex; align-items: center; position: relative; }
 .name { min-height: 2.5rem; min-width: 0; padding: 0.25rem 0.75rem; border: 1px solid var(--line); border-radius: 4px; background: var(--sheet); }
 [hidden] { display: none !important; }
+.update { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; padding: 0.75rem clamp(1rem, 4vw, 3rem); background: var(--sheet); border-bottom: 1px solid var(--line); }
+.message pre.code { height: auto; resize: none; padding: 0.5rem 0.75rem; }
+.flags .code { margin-right: 0.25rem; }
+@media (max-width: 40rem) {
+  textarea.code, pre.code { height: 14rem; }
+}

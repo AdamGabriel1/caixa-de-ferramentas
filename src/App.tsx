@@ -1,4 +1,5 @@
 import { Activity, useRef, useState, useSyncExternalStore } from 'react';
+import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Base64Tool } from './tools/Base64Tool';
 import { JsonTool } from './tools/JsonTool';
 import { RegexTool } from './tools/RegexTool';
@@ -35,6 +36,7 @@ export function App() {
   // A escolha vale até recarregar: o app não grava nada no navegador.
   const [chosenDark, setChosenDark] = useState<boolean | null>(null);
   const dark = chosenDark ?? systemDark;
+  const { needRefresh: [needRefresh, setNeedRefresh], updateServiceWorker } = useRegisterSW();
   const help = useRef<HTMLDialogElement>(null);
 
   function toggleTheme() {
@@ -77,6 +79,14 @@ export function App() {
           ))}
         </nav>
       </header>
+
+      {needRefresh && (
+        <div className="update" role="status">
+          <p>Há uma versão nova. Atualizar recarrega a página e apaga o que está digitado.</p>
+          <button type="button" onClick={() => void updateServiceWorker(true)}>Atualizar</button>
+          <button type="button" onClick={() => setNeedRefresh(false)}>Agora não</button>
+        </div>
+      )}
 
       <main>
         {TOOLS.map(({ id, Component }) => (
