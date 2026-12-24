@@ -1,11 +1,16 @@
 import { Activity, useRef, useState, useSyncExternalStore } from 'react';
 import { JsonTool } from './tools/JsonTool';
+import { RegexTool } from './tools/RegexTool';
 import { useShortcuts } from './useShortcuts';
 
-const TOOLS = [{ id: 'json', name: 'JSON', glyph: '{ }', Component: JsonTool }] as const;
+const TOOLS = [
+  { id: 'json', name: 'JSON', glyph: '{ }', Component: JsonTool },
+  { id: 'regex', name: 'Regex', glyph: '.*', Component: RegexTool },
+] as const;
 
 const SHORTCUTS = [
   ['1', 'Abrir JSON'],
+  ['2', 'Abrir Regex'],
   ['F', 'JSON: formatar'],
   ['M', 'JSON: minificar'],
   ['C', 'Copiar o resultado'],
