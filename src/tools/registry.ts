@@ -17,6 +17,15 @@ export interface Tool {
 /** Fonte única do menu, da busca, das rotas e da lista de atalhos. */
 export const TOOLS: Tool[] = [
   {
+    id: 'imagens',
+    name: 'Imagens',
+    description: 'Converter, comprimir e redimensionar JPEG, PNG e WebP',
+    keywords: 'foto imagem jpg reduzir tamanho diminuir zip',
+    glyph: 'px',
+    shortcuts: [['X', 'Limpar']],
+    Component: lazy(() => import('./imagens')),
+  },
+  {
     id: 'json',
     name: 'JSON',
     description: 'Formatar, minificar e validar, com a posição do erro',
