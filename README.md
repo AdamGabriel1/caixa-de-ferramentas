@@ -167,3 +167,7 @@ Todos usam <kbd>Alt</kbd> + <kbd>Shift</kbd> e a tecla:
 - **Cópia isolada de páginas de PDF.** O pdf-lib segue links e formulários e levaria junto páginas excluídas. O app corta essas ligações antes de copiar.
 - **Atualização com confirmação.** Recarregar sozinho apagaria o trabalho aberto.
 - **`overrides` no `package.json`.** O `workbox-build` pede uma versão do `glob` com falhas conhecidas. Ele só é usado no build. Remova quando o Workbox atualizar.
+
+## Licença
+
+MIT. Veja [LICENSE](LICENSE).
